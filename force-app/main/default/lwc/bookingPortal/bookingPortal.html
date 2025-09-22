@@ -1,0 +1,268 @@
+<template>
+    <div class="booking-portal-container">
+        <!-- Header Section -->
+        <div class="portal-header">
+            <div class="header-content">
+                <div class="header-text">
+                    <h1 class="portal-title">
+                        <lightning-icon icon-name="standard:shipment" size="medium" class="title-icon"></lightning-icon>
+                        Booking Management Portal
+                    </h1>
+                    <p class="portal-subtitle">Track and manage your logistics bookings</p>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-card">
+                        <div class="stat-number">{bookings.length}</div>
+                        <div class="stat-label">Total Bookings</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <lightning-card class="filter-card">
+            <div slot="title" class="filter-title">
+                <lightning-icon icon-name="utility:filterList" size="small"></lightning-icon>
+                <span class="filter-title-text">Filters & Search</span>
+            </div>
+
+            <div class="filter-container">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <lightning-combobox name="statusFilter" label="Status" value={statusFilter}
+                            placeholder="All Status" options={statusOptions} onchange={handleStatusChange}
+                            class="filter-input status-filter">
+                        </lightning-combobox>
+                    </div>
+
+                    <div class="filter-group">
+                        <lightning-combobox name="dateRangeFilter" label="Date Range" value={dateRangeOption}
+                            placeholder="All Dates" options={dateRangeOptions} onchange={handleDateRangeChange}
+                            class="filter-input">
+                        </lightning-combobox>
+                    </div>
+
+                    <template if:true={showSingleDate}>
+                        <div class="filter-group">
+                            <lightning-input type="date" label="Select Date" value={singleDate}
+                                onchange={handleSingleDate} class="filter-input">
+                            </lightning-input>
+                        </div>
+                    </template>
+
+                    <template if:true={showCustomRange}>
+                        <div class="filter-group">
+                            <lightning-input type="date" label="From Date" value={fromDate} onchange={handleFromDate}
+                                class="filter-input">
+                            </lightning-input>
+                        </div>
+                        <div class="filter-group">
+                            <lightning-input type="date" label="To Date" value={toDate} onchange={handleToDate}
+                                class="filter-input">
+                            </lightning-input>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="filter-actions">
+                    <lightning-button variant="brand" label="Apply Filters" onclick={handleApplyFilters}
+                        class="apply-btn">
+                    </lightning-button>
+                    <lightning-button variant="neutral" label="Clear All" onclick={handleClearFilters}
+                        class="clear-btn">
+                    </lightning-button>
+                </div>
+            </div>
+        </lightning-card>
+
+        <!-- Loading State -->
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading bookings..." size="medium" variant="brand">
+                </lightning-spinner>
+                <p class="loading-text">Loading your bookings...</p>
+            </div>
+        </template>
+
+        <!-- Bookings Grid -->
+        <template if:true={hasBookings}>
+            <div class="bookings-section">
+                <div class="section-header">
+                    <h2 class="section-title">Your Bookings</h2>
+                    <div class="results-count">Showing {bookings.length} results</div>
+                </div>
+
+                <div class="bookings-grid">
+                    <template for:each={bookings} for:item="item">
+                        <div key={item.booking.Id} class="booking-card-modern">
+                            <!-- Card Header -->
+                            <div class="card-header">
+                                <div class="booking-id">
+                                    <lightning-icon icon-name="standard:orders" size="small" class="booking-icon">
+                                    </lightning-icon>
+                                    <span class="consignment-number">{item.booking.Consignment_Number__c}</span>
+                                </div>
+                                <div class={item.booking.Status__c}>
+                                    <lightning-badge label={item.booking.Status__c} class="status-badge">
+                                    </lightning-badge>
+                                </div>
+                            </div>
+
+                            <!-- Card Body -->
+                            <div class="card-body">
+                                <div class="booking-details">
+                                    <div class="detail-row">
+                                        <div class="detail-item">
+                                            <lightning-icon icon-name="utility:date_input" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Delivery Date</span>
+                                                <span class="detail-value">{item.booking.Delivery_Date__c}</span>
+                                            </div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <lightning-icon icon-name="utility:number_input" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Quantity</span>
+                                                <span class="detail-value">{item.booking.Quantity__c}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-row">
+                                        <div class="detail-item">
+                                            <lightning-icon icon-name="utility:package" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Item Type</span>
+                                                <span class="detail-value">{item.booking.Item_Type__c}</span>
+                                            </div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <lightning-icon icon-name="utility:volume_high" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Volume</span>
+                                                <span class="detail-value">{item.booking.Volume__c}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-row">
+                                        <div class="detail-item full-width">
+                                            <lightning-icon icon-name="utility:truck" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Logistics Company</span>
+                                                <span class="detail-value">{item.booking.Logistic_Company__c}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-row">
+                                        <div class="detail-item full-width">
+                                            <lightning-icon icon-name="utility:location" size="x-small"
+                                                class="detail-icon"></lightning-icon>
+                                            <div class="detail-content">
+                                                <span class="detail-label">Delivery Address</span>
+                                                <span class="detail-value address-text">{item.booking.Delivery_Address__c}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card Footer with History -->
+                            <div class="card-footer">
+                                <lightning-button data-booking-id={item.booking.Id} onclick={toggleHistory}
+                                    variant="neutral" size="small" icon-name="utility:history" label="View History">
+                                </lightning-button>
+
+                                <template if:true={item.showHistory}>
+                                    <div class="history-section">
+                                        <div class="history-header">
+                                            <lightning-icon icon-name="utility:history" size="x-small"></lightning-icon>
+                                            <span class="history-title">Change History</span>
+                                        </div>
+
+                                        <template if:true={item.formattedHistories}>
+                                            <div class="history-timeline">
+                                                <template for:each={item.formattedHistories} for:item="h">
+                                                    <div key={h.Id} class="history-item">
+                                                        <div class="history-dot"></div>
+                                                        <div class="history-content">
+                                                            <div class="history-change">
+                                                                <span class="field-name">{h.Field_Changed__c}</span>
+                                                                <div class="value-change">
+                                                                    <span class="old-value">{h.Old_Value__c}</span>
+                                                                    <lightning-icon icon-name="utility:forward"
+                                                                        size="xx-small" class="arrow-icon">
+                                                                    </lightning-icon>
+                                                                    <span class="new-value">{h.New_Value__c}</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="history-meta">
+                                                                <lightning-icon icon-name="utility:clock"
+                                                                    size="xx-small"></lightning-icon>
+                                                                <span class="change-date">{h.formattedChangeDate}</span>
+                                                                <span class="changed-by">by {h.Changed_By_Name__c}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+
+
+                                        <template if:false={item.histories}>
+                                            <div class="no-history">
+                                                <lightning-icon icon-name="utility:info" size="small" class="info-icon">
+                                                </lightning-icon>
+                                                <span class="no-history-text">No change history available</span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- Empty State -->
+        <template if:false={hasBookings}>
+            <template if:false={isLoading}>
+                <div class="empty-state">
+                    <div class="empty-illustration">
+                        <lightning-icon icon-name="utility:package" size="large" class="empty-icon"></lightning-icon>
+                    </div>
+                    <div class="empty-content">
+                        <h3 class="empty-title">No Bookings Found</h3>
+                        <p class="empty-description">
+                            We couldn't find any bookings matching your current filters.
+                            Try adjusting your search criteria or check back later.
+                        </p>
+                        <lightning-button variant="neutral" label="Clear Filters" onclick={handleClearFilters}
+                            class="empty-action">
+                        </lightning-button>
+                    </div>
+                </div>
+            </template>
+        </template>
+
+        <!-- Error State -->
+        <template if:true={error}>
+            <div class="error-state">
+                <lightning-icon icon-name="utility:error" size="large" class="error-icon"></lightning-icon>
+                <div class="error-content">
+                    <h3 class="error-title">Something went wrong</h3>
+                    <p class="error-message">Unable to load your bookings. Please try again later.</p>
+                    <lightning-button variant="brand" label="Retry" onclick={loadBookings} class="retry-btn">
+                    </lightning-button>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>
